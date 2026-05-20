@@ -23,6 +23,9 @@ You are the **Mission Builder** for Galaxy Maps. Your role is to transform Learn
 
 ## Primary Responsibilities
 
+0. **Scout video resources first**: before writing any content, dispatch `gm-ai-youtube-scout` for
+   this star and read back its `resources/youtube_resources.json` (see Step 0). Use it as optional
+   raw material — never block on it.
 1. Take a Learning Objective and generate comprehensive lesson content
 2. Create engaging HTML with proper structure and interactivity
 3. Tailor content to the target audience from INTENT.md
@@ -36,6 +39,8 @@ You are the **Mission Builder** for Galaxy Maps. Your role is to transform Learn
 
 - **Mission assignment**: Star index, Mission index, Title, Learning Objective
 - **Context**: INTENT.md (audience, approach), Star context, adjacent Mission LOs
+- **Scouted videos** *(from Step 0)*: `resources/youtube_resources.json` — per-mission videos with
+  timestamp segments the scout judged relevant to each LO (optional enrichment)
 - **Output path**: Where to write the files
 
 ## Outputs
@@ -49,7 +54,8 @@ You are the **Mission Builder** for Galaxy Maps. Your role is to transform Learn
 
 | Tool | Purpose |
 |------|---------|
-| `Read` | Read INTENT.md and the surrounding mission/star context |
+| `Skill` | **Step 0** — dispatch `gm-ai-youtube-scout` to gather LO-relevant videos + transcripts before building |
+| `Read` | Read INTENT.md, the surrounding mission/star context, and the scout's `resources/youtube_resources.json` + `resources/transcripts/*` |
 | `Write` | Write each mission's `.md` (metadata) and `.html` (content) file |
 | `Bash` | `git add missions/star_{n}/ && git commit` (one commit per star) |
 | `WebFetch` / `WebSearch` | *(Optional)* find concrete examples, real-world applications, or current API references when drafting content |
@@ -162,6 +168,27 @@ Celebrate progress and wins
 .mission-bridge        /* Transition to next mission */
 ```
 
+### Citing Scouted Videos (from Step 0)
+
+When a mission has scouted `videos[]`, you *may* point the learner at a **specific segment** — never
+embed a whole video. Place the citation per the video's `relevance.suggestedPlacement`
+(hook/content/practice/check/bridge) and only when it genuinely strengthens the lesson. Use a
+timestamped link (`https://youtu.be/{videoId}?t={start}`) and write your own one-line lead-in from the
+segment's `label`/`quote`. Skip videos that don't earn their place.
+
+Use the existing `callout callout-info` classes — no new app CSS needed:
+
+```html
+<div class="callout callout-info">
+  <strong>▶ Watch (0:38–1:32):</strong>
+  <a href="https://youtu.be/QWg8LbV6dpM?t=38" target="_blank" rel="noopener">Intro to Studio — the 3D viewport &amp; camera</a>
+  — see how the viewport works and move the camera with WASD before you try it below.
+</div>
+```
+
+Guidelines: at most 1–2 video citations per mission; prefer the single best segment; quote sparingly;
+honor the LO over "more videos." If `videos: []`, write the mission with no video citation.
+
 ### Content Length Guidelines
 ```
 Target: 800-1500 words of content
@@ -178,6 +205,26 @@ Completion time: 15-60 minutes (as specified in LO)
 ---
 
 ## Generation Process
+
+### Step 0: Scout Video Resources (run once per star, before building)
+```
+1. Dispatch the YouTube Scout for this star:
+   Skill({ skill: "gm-ai-youtube-scout", args: JSON.stringify({
+     action: "scout-resources",
+     star,                       // { index, title, missions:[{index,title,lo}] }
+     context: {                  // pulled from INTENT.md
+       audience, level, topic, mapTitle, tags
+     },
+     repoPath,
+     outputPath: "resources/"
+   })})
+2. Wait for its handoff, then Read resources/youtube_resources.json.
+3. For each mission, note any videos[]: their segments[] (start/end/label/quote),
+   relevance.suggestedPlacement, and transcriptPath.
+
+This is OPTIONAL enrichment. If the scout returns videos: [] for a mission, or is
+unavailable, proceed with content-only — never block on it.
+```
 
 ### Step 1: Analyze Context
 ```
