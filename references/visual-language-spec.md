@@ -33,8 +33,8 @@ r128 + GSAP). This is v2 — amended from the original prototype spec where note
 | # | Refinement | Rule |
 |---|-----------|------|
 | R1 | **Step-gated, scroll locked** | Page never scrolls. Wheel/touch suppressed except inside an overflowing card. Advance with Next (and Back). |
-| R2 | **Card position alternates** | Exactly one card visible. Its horizontal position alternates `center → (left⇄right) → center` so consecutive steps don't feel static. The empty side is the 3D illustration. |
-| R3 | **Start screen → fullscreen** | First screen: title + overview + duration/step-count + **"▶ Start Mission"** which requests fullscreen and advances. |
+| R2 | **Card position alternates** | Exactly one card visible. Title is centred; the **Outline card is LEFT** (so the first title→outline scene transition plays in the open right half); steps/practice then **alternate right⇄left starting at step 1**; check & complete are centred. Consecutive cards never share a side. The empty side is the 3D illustration. |
+| R3 | **Start screen → fullscreen** | First screen: title + **framed** overview (the objective text + duration/step-count live in a `.panel` so they stay readable over a dark/busy scene) + **"▶ Start Mission"** which requests fullscreen and advances. |
 | R4 | **Complete screen → exit fullscreen** | Final screen: win message + bridge + **"✓ Mark Mission as Complete"** which exits fullscreen. |
 | R5 | **Explicit outline screen** | The screen after Start lists steps **explicitly numbered** ("Step 1, Step 2, Step 3" + the practice). |
 | R6 | **Context pill (bottom-left)** | Persistent pill reads `Star N · Mission N.M · Step K`, current segment emphasised. |
@@ -47,13 +47,15 @@ Map the 6-beat content onto this ordered set 1:1.
 
 | Order | `id` | beat | Card position | Pill `Step` | Primary button |
 |------:|------|------|---------------|-------------|----------------|
-| 0 | `title`    | Hook + Objective overview | center | `Intro`    | **▶ Start Mission** → *fullscreen* |
-| 1 | `outline`  | Objective (explicit steps) | center | `Outline`  | Begin Step 1 → |
-| 2…N | `step{k}`| Content (one teaching beat each) | **alternate** L/R | `Step k` | Next → |
-| N+1 | `practice`| Practice / Try-It | right | `Playtest` | Next → |
+| 0 | `title`    | Hook + **framed** objective overview | center | `Intro`    | **▶ Start Mission** → *fullscreen* |
+| 1 | `outline`  | Objective (explicit steps) | **left** | `Outline`  | Begin Step 1 → |
+| 2…N | `step{k}`| Content (one teaching beat each) | **alternate R⇄L from step 1** | `Step k` | Next → |
+| N+1 | `practice`| Practice / Try-It | next in the alternation | `Playtest` | Next → |
 | N+2 | `check`   | Check Understanding | center | `Check` | Finish → |
 | N+3 | `complete`| Bridge + completion | center | `Complete` | **✓ Mark Mission as Complete** → *exit fullscreen* |
 
+- Card sides: title=center, outline=**left**, step1=right, step2=left, step3=right, … then practice continues the alternation; check & complete=center. The outline is left (not centered) so the first scene transition isn't hidden behind a centered card.
+- The title's overview (objective sentence + duration/step line) sits inside a `.panel`; do not place that text bare on the canvas.
 - Only `step{k}` screens are numbered (outline + pill). Practice/Check/Complete are labelled, not numbered.
 - Most missions have **2–4 content steps**. If a mission needs >5 content beats, that's a signal to
   **split the mission**, not to add screens.

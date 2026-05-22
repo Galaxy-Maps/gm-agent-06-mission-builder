@@ -145,24 +145,31 @@
        One <section class="screen" data-i="K"> per entry in SCREENS,
        in the SAME order. data-i must match the SCREENS index.
        Sequence: title → outline → step1..N → practice → check → complete.
-       Card position alternates: center → (left⇄right per step) → center.
+       Card position: title=center, OUTLINE=left, then steps/practice ALTERNATE
+       right⇄left starting from step 1 (so the title→outline scene transition
+       plays in the open right half), check & complete=center.
        The examples below are the canonical shapes — replace their
        CONTENT with this mission's, keep the structure + classes.
        ════════════════════════════════════════════════════════════════ -->
 
-  <!-- 0 · TITLE (center) — hook + objective overview; in-card Start button -->
+  <!-- 0 · TITLE (center) — hook + FRAMED objective overview; in-card Start button.
+       The overview lives in a .panel so it stays readable over a dark/busy scene
+       (white text on the canvas can vanish; the frosted panel guarantees contrast). -->
   <section class="screen pos-center" data-i="0">
     <div class="card">
       <span class="chip blue">Star N · Mission N.M · {one-line context}</span>
       <h1>{Hook headline}</h1>
-      <p class="lede" style="margin:1rem auto 0; max-width:520px;">{1–2 sentence objective overview.}</p>
-      <p style="margin:.8rem auto 0; max-width:520px; color:#3a5b7d;">Roughly {N} minutes · {K} steps + a practice</p>
+      <div class="panel" style="margin:1.2rem auto 0; max-width:520px; text-align:center;">
+        <p class="lede">{1–2 sentence objective overview.}</p>
+        <p style="margin:.7rem 0 0; color:#3a5b7d;">Roughly {N} minutes · {K} steps + a practice</p>
+      </div>
       <div class="btn-row center"><button class="btn btn-primary" id="startBtn">▶ Start Mission</button></div>
     </div>
   </section>
 
-  <!-- 1 · OUTLINE (center) — explicit numbered steps -->
-  <section class="screen pos-center" data-i="1">
+  <!-- 1 · OUTLINE (left) — explicit numbered steps. Card LEFT so the first
+       title→outline scene transition can be appreciated in the open RIGHT half. -->
+  <section class="screen pos-left" data-i="1">
     <div class="card panel" style="text-align:left;">
       <span class="meta">Your mission, start to finish</span>
       <h2>What you'll do — {K} steps</h2>
@@ -175,8 +182,9 @@
     </div>
   </section>
 
-  <!-- 2 · STEP 1 (left) — one teaching beat. Owns ≥1 illustration flag OR a video embed. -->
-  <section class="screen pos-left" data-i="2">
+  <!-- 2 · STEP 1 (right) — one teaching beat. Owns ≥1 illustration flag OR a video embed.
+       (Steps alternate right→left→… after the left-aligned outline.) -->
+  <section class="screen pos-right" data-i="2">
     <div class="card panel">
       <span class="chip green">Step 1 of {K} · {label}</span>
       <h2>{Step 1 heading}</h2>
@@ -189,9 +197,9 @@
     </div>
   </section>
 
-  <!-- 3 · STEP 2 (right) — example of a step using a VIDEO EMBED when no 3D illustration fits.
+  <!-- 3 · STEP 2 (left) — example of a step using a VIDEO EMBED when no 3D illustration fits.
        (Scout fills this from youtube_resources.json; set flags:{} for this screen.) -->
-  <section class="screen pos-right" data-i="3">
+  <section class="screen pos-left" data-i="3">
     <div class="card panel">
       <span class="chip grey">Step 2 of {K} · {label}</span>
       <h2>{Step 2 heading}</h2>
@@ -305,13 +313,20 @@ function tickIllustrations(state, t, dt){
    SAME order. Each: id, pill segments, camera pose (cam), scene flags,
    and Next-button label (null = terminal screen, hides Next).
    Only id:'step*' screens count as numbered steps (outline + pill).
+
+   FRAMING CONVENTION (no dead/centred subjects): push the active object into
+   the OPEN (non-card) half via a horizontally-offset lookAt. With the subject
+   near x≈0: a LEFT card (open right) looks left of it (lx<0 → subject right);
+   a RIGHT card (open left) looks right of it (lx>0 → subject left). Mirror
+   cam.x the same way. Card sides below: outline=left, then step1=right,
+   step2=left, practice=right (alternating).
    ════════════════════════════════════════════════════════════════════ */
 const SCREENS = [
-  { id:'title',    pill:['Star N','Mission N.M','Intro'],   cam:{x:0,y:18,z:30, lx:0,ly:2,lz:0}, flags:{},            next:'▶ Start Mission' },
-  { id:'outline',  pill:['Star N','Mission N.M','Outline'], cam:{x:0,y:14,z:26, lx:0,ly:2,lz:0}, flags:{},            next:'Begin Step 1 →' },
-  { id:'step1',    pill:['Star N','Mission N.M','Step 1'],  cam:{x:-10,y:8,z:18, lx:0,ly:3,lz:0}, flags:{focus:true}, next:'Next →' },
-  { id:'step2',    pill:['Star N','Mission N.M','Step 2'],  cam:{x:10,y:8,z:18,  lx:0,ly:3,lz:0}, flags:{},            next:'Next →' },
-  { id:'practice', pill:['Star N','Mission N.M','Playtest'],cam:{x:-6,y:7,z:20,  lx:0,ly:2,lz:0}, flags:{focus:true}, next:'Finish →' },
+  { id:'title',    pill:['Star N','Mission N.M','Intro'],   cam:{x:0,y:18,z:30, lx:0,ly:2,lz:0},  flags:{},            next:'▶ Start Mission' },
+  { id:'outline',  pill:['Star N','Mission N.M','Outline'], cam:{x:-4,y:14,z:26, lx:-7,ly:2,lz:0},flags:{focus:true}, next:'Begin Step 1 →' }, // card LEFT → subject RIGHT
+  { id:'step1',    pill:['Star N','Mission N.M','Step 1'],  cam:{x:5,y:8,z:18,  lx:8,ly:3,lz:0},  flags:{focus:true}, next:'Next →' },          // card RIGHT → subject LEFT
+  { id:'step2',    pill:['Star N','Mission N.M','Step 2'],  cam:{x:-5,y:8,z:18, lx:-8,ly:3,lz:0}, flags:{},            next:'Next →' },          // card LEFT → subject RIGHT (this one carries a video embed)
+  { id:'practice', pill:['Star N','Mission N.M','Playtest'],cam:{x:5,y:7,z:20,  lx:8,ly:2,lz:0},  flags:{focus:true}, next:'Finish →' },        // card RIGHT → subject LEFT
   { id:'check',    pill:['Star N','Mission N.M','Check'],   cam:{x:0,y:11,z:24,  lx:0,ly:2,lz:0}, flags:{},            next:'Finish →' },
   { id:'complete', pill:['Star N','Mission N.M','Complete'],cam:{x:0,y:20,z:36,  lx:0,ly:0,lz:-6},flags:{},            next:null },
 ];
