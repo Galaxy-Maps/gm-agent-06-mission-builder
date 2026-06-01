@@ -5,13 +5,12 @@ version: 2.0.0
 author: Galaxy Maps
 repository: https://github.com/Galaxy-Maps/gm-agent-06-mission-builder
 standalone: true
-model: high
 inputs:
   - Mission assignment (star, mission, title, LO)
   - INTENT.md (context)
   - Adjacent mission LOs (context)
   - JOURNEY.md (the developing learning journey - running example, glossary, what's been taught)
-  - resources/youtube_resources.json + resources/transcripts/* (from the scout, post-draft)
+  - resources/youtube_resources.json + resources/transcripts/* (from the scout, run BEFORE authoring)
 outputs:
   - MISSION_{n}_{m}.md (metadata)
   - MISSION_{n}_{m}.html (a full single-file 3D step-gated mission player)
@@ -28,15 +27,26 @@ scene* that illustrates each step, navigated by Next/Back (no scroll). You build
 mission at a time, carrying the whole developing journey — so the course reads as one coherent arc from
 start to finish. Pedagogy is yours; the visual shell is fixed (see `references/visual-language-spec.md`).
 
+**Video can outrank 3D (priority change).** The contextual 3D scene is the *default* canvas, but a
+**highly relevant** YouTube segment takes **priority over a 3D illustration** for the step it fits: that
+step embeds the clip and skips its 3D event. So you **scout for video BEFORE you author the scene** (not
+after), run the scout **by default on every mission**, and only build a 3D illustration for the steps a
+strong video doesn't already cover. A 3D scene you can't beat with real footage is great; a real demo of
+the exact thing being taught is better. (Bar: relevance ≥ 0.85 wins the canvas; 0.6–0.85 rides along as
+a `▶ Watch` callout; the scout is still non-blocking — `videos: []` → author 3D as normal.)
+
 ## Primary Responsibilities
 
 1. **Read the journey first**: load `JOURNEY.md` to see what's already been taught — the running example,
    the glossary of introduced terms, the difficulty so far. Build *this* mission as the next coherent step.
-2. Take a Learning Objective and plan the 6 beats → the canonical screen sequence.
-3. Author a **unique, contextual 3D scene** for this mission and fill the player template.
-4. **Scout video resources (post-draft)**: once the screens exist, dispatch `gm-ai-youtube-scout`
-   (mode `post-build`) with the built screens; integrate any returned segment as a card callout, or as a
-   video embed filling a step that has no 3D illustration. Optional — never block on it.
+2. Take a Learning Objective and plan the 6 beats → the canonical screen sequence (and a candidate 3D
+   metaphor) — but don't lock each step to a 3D illustration yet.
+3. **Scout video FIRST (before authoring)**: dispatch `gm-ai-youtube-scout` against the *planned*
+   screens. A returned segment that is **highly relevant (≥ 0.85) is prioritised over a 3D illustration**
+   for its step. Run it by default on every mission; it stays non-blocking (`videos: []` → proceed with 3D).
+4. **Author the player**: each content step either **embeds a highly-relevant clip** (it owns that step's
+   canvas, `flags:{}`) **or** gets a **unique, contextual 3D illustration** — build the 3D scene only for
+   the steps a strong video doesn't already cover; add merely-useful (0.6–0.85) clips as `▶ Watch` callouts.
 5. **Validate** the player (static + headless browser) and fix failures before committing.
 6. Write `MISSION_{star}_{mission}.md` + `MISSION_{star}_{mission}.html`.
 7. **Commit** with message: `"feat(missions): add Mission {n}.{m} - {title}"`.
@@ -49,8 +59,9 @@ start to finish. Pedagogy is yours; the visual shell is fixed (see `references/v
 - **Context**: INTENT.md (audience, approach), Star context, adjacent Mission LOs, the full MAP.
 - **JOURNEY.md**: the developing journey — running example, glossary, concepts taught, scene styles used
   (read it in; you also update it). See the schema at the bottom of this file.
-- **Scouted videos** *(from Step 4, after drafting)*: `resources/youtube_resources.json` — per-mission
-  videos with timestamp segments mapped to **screen ids** (optional enrichment).
+- **Scouted videos** *(from Step 3, before authoring)*: `resources/youtube_resources.json` — per-mission
+  videos with timestamp segments mapped to **screen ids** and a `placementMode` (`primary` = the clip
+  fills that step's canvas *instead of* a 3D illustration; `callout` = it rides alongside a 3D step).
 - **Output path**: Where to write the files.
 
 ## Outputs
@@ -67,9 +78,9 @@ start to finish. Pedagogy is yours; the visual shell is fixed (see `references/v
 
 | Tool | Purpose |
 |------|---------|
-| `Read` | Read `JOURNEY.md`, INTENT.md, the MAP + surrounding LOs, `templates/mission_player_template.html`, and (post-draft) `resources/youtube_resources.json` + `resources/transcripts/*` |
+| `Read` | Read `JOURNEY.md`, INTENT.md, the MAP + surrounding LOs, `templates/mission_player_template.html`, and (from the scout, before authoring) `resources/youtube_resources.json` + `resources/transcripts/*` |
 | `Write` / `Edit` | Write the mission `.md` + `.html` player; update `JOURNEY.md` |
-| `Skill` | **Step 4 (post-draft)** — dispatch `gm-ai-youtube-scout` (mode `post-build`) with the built screens; and the `webapp-testing` skill for the runtime validation pass |
+| `Skill` | **Step 3 (before authoring)** — dispatch `gm-ai-youtube-scout` with the *planned* screens (a highly-relevant clip outranks a 3D illustration for its step); and the `webapp-testing` skill for the runtime validation pass |
 | `Bash` | `python3 scripts/validate_mission.py …` (static check); `git add … && git commit` (one commit per mission) |
 | `WebFetch` / `WebSearch` | *(Optional)* find concrete examples or current API references when drafting content |
 
@@ -129,7 +140,9 @@ two AUTHOR regions.
 art kit). Build objects in `buildScene`, then drive them from screen flags in
 `tickIllustrations(state, t, dt)`. Pick a metaphor where the concept *is* the visual (variables → boxes
 filling; HTTP → a courier between buildings; fractions → splitting bars). Define 4–8 named illustration
-events; most steps switch one on.
+events; most steps switch one on. **Skip 3D for any step a highly-relevant video already fills**
+(`placementMode: "primary"`) — author events only for the remaining steps, so a mission may legitimately
+have fewer 3D events than it has steps.
 
 **Author region B — the screens.** Map the 6 beats onto the canonical sequence and write one
 `<section class="screen" data-i="K">` card + one `SCREENS[]` entry per screen (same order, `data-i` ==
@@ -146,9 +159,12 @@ index):
 `ul.steps`, `ul.outline`, `.callout` `.callout-tip|warning|info`, `.try-it`, `.key`, `.code-example`,
 `.video-embed`, `.check` + `<details class="reveal">`, buttons `.btn-primary` / `.btn-go`.
 
-**No dead canvas.** Every content step must earn its open space: a 3D illustration event → else a video
-embed (from the scout, Step 4) → else minimal, but only as a last resort. The validator fails a `step*`
-screen with empty `flags` and no embed.
+**No dead canvas — video-first when it's strong.** Every content step must earn its open space, in this
+priority order: a **highly-relevant video embed (≥ 0.85, from the scout)** → else a **contextual 3D
+illustration event** → else minimal, only as a last resort. (A merely-useful 0.6–0.85 clip does *not*
+replace the 3D — it rides alongside it as a `▶ Watch` callout.) A video-primary step sets `flags:{}` and
+puts the embed in its card; the validator passes it because the card contains a `video-embed`. The
+validator only fails a `step*` whose `flags` are empty **and** that has no embed.
 
 **Always HTML-escape code** inside `<pre><code>` (`&lt; &gt; &amp;`). Unescaped `<` breaks the render
 and is flagged by the validator.
@@ -156,21 +172,14 @@ and is flagged by the validator.
 **Length / pacing:** target the LO's stated completion time (15–60 min). Each step card is one digestible
 beat — roughly 60–180 words of card text plus its illustration; the journey, not word count, is the goal.
 
-### Citing Scouted Videos (from Step 4, after drafting)
+### Citing Scouted Videos (from Step 3, before authoring)
 
-The scout returns, per kept video, `segments[]` and a `relevance.suggestedPlacement` that is a **screen
-id**. Place it two ways:
+The scout returns, per kept video, `segments[]`, a `relevance.suggestedPlacement` (a **screen id**), a
+`relevance.score`, and a `relevance.placementMode`. The mode decides which of two placements you use:
 
-1. **As a card callout** on the relevant screen — a timestamped link, your own one-line lead-in:
-   ```html
-   <div class="callout callout-info">
-     <strong>▶ Watch (0:38–1:32):</strong>
-     <a href="https://youtu.be/QWg8LbV6dpM?t=38" target="_blank" rel="noopener">the 3D viewport &amp; camera</a>
-     — see it move before you try it.
-   </div>
-   ```
-2. **As an embed filling the open-canvas space** of a step that has *no* 3D illustration (set that
-   screen's `flags:{}`):
+1. **`primary` (score ≥ 0.85) — the clip fills the step's canvas, in place of a 3D illustration.** Set
+   that screen's `flags:{}` and put the embed in its card. This is the **preferred** option for a strong
+   video — a real demo of the exact thing beats a hand-built 3D metaphor:
    ```html
    <div class="video-embed">
      <iframe src="https://www.youtube-nocookie.com/embed/QWg8LbV6dpM?start=38&rel=0"
@@ -178,10 +187,20 @@ id**. Place it two ways:
              referrerpolicy="strict-origin-when-cross-origin"></iframe>
    </div>
    ```
+2. **`callout` (score 0.6–0.85) — a supporting timestamped link *alongside* the step's 3D illustration**
+   (keep the 3D event on; add your own one-line lead-in):
+   ```html
+   <div class="callout callout-info">
+     <strong>▶ Watch (0:38–1:32):</strong>
+     <a href="https://youtu.be/QWg8LbV6dpM?t=38" target="_blank" rel="noopener">the 3D viewport &amp; camera</a>
+     — see it move before you try it.
+   </div>
+   ```
 
-Guidelines: at most 1–2 video placements per mission; prefer the single best segment; never embed a full
-unfocused video where a segment will do; honor the LO over "more videos." If `videos: []`, build the
-mission with no video.
+Guidelines: a `primary` clip **wins the canvas over 3D** for its step; trust the scout's score but
+sanity-check it yourself (an off-topic "primary" can be demoted to a callout or dropped). At most 1–2
+video placements per mission; prefer the single best segment; never embed a whole unfocused video where
+a segment will do; honor the LO over "more videos." If `videos: []`, author the step in 3D as normal.
 
 ---
 
@@ -200,39 +219,43 @@ build the next coherent step, then record what you added so the next mission sta
 Reuse the running example and defined terms — do NOT re-introduce or redefine them.
 ```
 
-### Step 2: Plan screens + scene
+### Step 2: Plan screens + sketch the scene
 ```
 1. Map the 6 beats → the canonical screen sequence (title/outline/step1..N/practice/check/complete).
    2–4 content steps; if more, the mission should be split.
-2. Invent a UNIQUE contextual 3D world for this mission (scene-authoring.md). Choose a metaphor
-   where the concept is the visual. Define 4–8 illustration events; assign one to each content step.
+2. Draft each step's intended card text (the beat) and sketch a candidate 3D metaphor — but DON'T lock
+   each step to a 3D illustration yet; the scout (next step) may claim some steps for video instead.
 3. Decide where code, try-it, and check land. Plan the camera move per step.
 ```
 
-### Step 3: Author the player
+### Step 3: Scout video FIRST (before authoring) — run every mission, non-blocking
 ```
-1. Start from templates/mission_player_template.html. Keep the shell verbatim.
-2. Fill AUTHOR region A (buildScene + tickIllustrations) and region B (cards + SCREENS[]).
-3. HTML-escape every code snippet. Use only the locked card classes.
-4. Recolour the :root theme tokens to suit the world.
-```
-
-### Step 4: Scout video resources (post-draft) — optional
-```
-Now the screens exist, dispatch the scout so it can place video against the ACTUAL steps:
+Dispatch the scout against the PLANNED screens so a highly-relevant video can claim a step's canvas
+(video is prioritised over 3D when it's a strong fit):
    Skill({ skill: "gm-ai-youtube-scout", args: JSON.stringify({
-     mode: "post-build",
+     mode: "post-build",                       // screens[] may be PLANNED beats, not yet-built cards
      star: { index, title },
      mission: { index, title, lo,
-                screens: [ { id, label, cardText } ]   // one per step/practice screen
+                screens: [ { id, label, cardText } ]   // planned beat text, one per step/practice screen
               },
      context: { audience, level, topic, mapTitle, tags },   // from INTENT.md
      repoPath,
      outputPath: "resources/"
    })})
-Wait for its handoff, Read resources/youtube_resources.json for this mission, and integrate any
-returned segment (suggestedPlacement = a screen id) as a card callout, or as a video-embed filling
-a step that has no 3D illustration. Never block on it; videos:[] is fine.
+Wait for its handoff; Read resources/youtube_resources.json for this mission. For each kept video:
+  - placementMode "primary" (score ≥ 0.85) → that step becomes a VIDEO step: the embed owns its canvas,
+    SCREENS[] flags:{} (no 3D event for it).
+  - placementMode "callout" (0.6–0.85)     → keep the step's 3D illustration and add a ▶ Watch callout.
+Non-blocking: if the scout errors or returns videos:[], author every step in 3D as normal.
+```
+
+### Step 4: Author the player
+```
+1. Start from templates/mission_player_template.html. Keep the shell verbatim.
+2. Region B (cards + SCREENS[]): for each content step, EITHER drop in the video-embed (video steps,
+   flags:{}) OR write its 3D-illustrated card (+ any ▶ Watch callout).
+3. Region A (buildScene + tickIllustrations): author 3D events ONLY for the non-video steps.
+4. HTML-escape every code snippet. Use only the locked card classes. Recolour :root to suit the world.
 ```
 
 ### Step 5: Validate (before committing)
@@ -251,7 +274,7 @@ Fix every failure (TDZ, r128 API, dead canvas, unescaped code) before committing
 1. Verify against the LO + audience + arc:
    [ ] Teaches THIS LO; right vocabulary/pace for the audience
    [ ] Continues the running example & uses defined terms consistently (no forward-refs)
-   [ ] Every content step has an illustration event or a video (no dead canvas)
+   [ ] Every content step has a video embed OR a 3D illustration (highly-relevant video preferred; no dead canvas)
    [ ] Validation passed (static + runtime, zero console errors)
 2. Commit (see Git Commit Workflow).
 3. Update JOURNEY.md: append the running example's new state, any NEW terms (with the one-line
@@ -318,7 +341,7 @@ via `JOURNEY.md` so the course coheres start-to-finish. Do **not** assume parall
 }
 ```
 
-You read/update `JOURNEY.md` at `repoPath`; the scout (Step 4) reads/writes `resources/` there too.
+You read/update `JOURNEY.md` at `repoPath`; the scout (Step 3) reads/writes `resources/` there too.
 
 ---
 

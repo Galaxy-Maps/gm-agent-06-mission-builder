@@ -89,13 +89,18 @@ Author a scene once for the mission (the `buildScene` region), then expose named
 that screens switch on via `flags`. The fixed render loop calls your `tickIllustrations(state, t, dt)`
 every frame; show/hide/animate objects from the boolean flags in `state`.
 
-**Rule — no dead canvas:** every content step **must** earn its open space. In priority order:
-1. A contextual **3D illustration event** (preferred).
-2. Else a relevant **YouTube embed** filling that step's open-canvas space (the scout supplies it
-   post-build; place it per `youtube_resources.json`).
+**Rule — no dead canvas (video-first when it's strong):** every content step **must** earn its open
+space. In priority order:
+1. A **highly-relevant YouTube embed** (relevance ≥ 0.85 — the scout's `placementMode: "primary"`)
+   filling that step's open-canvas space. A real demo of the exact thing being taught is **prioritised
+   over** a hand-built 3D scene. The step sets `flags:{}`; place it per `youtube_resources.json`.
+2. Else a contextual **3D illustration event** (the default canvas). A merely-useful 0.6–0.85 clip rides
+   *alongside* the 3D as a `▶ Watch` callout — it does not replace it.
 3. Else leave it minimal — acceptable, but only after (1) and (2) genuinely don't fit. **Always try.**
 
-The validator fails any `step*` screen whose `flags` are empty **and** whose card has no video embed.
+Because video can win step 1, the scout runs **before** you author the scene (not after), so build 3D
+events only for the steps a strong video doesn't already claim. The validator fails any `step*` screen
+whose `flags` are empty **and** whose card has no video embed.
 
 ---
 

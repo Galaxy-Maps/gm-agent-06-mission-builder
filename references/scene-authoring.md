@@ -20,8 +20,10 @@ literally show happening in 3D.
 | Roblox parts & anchoring | a small build area; a block falls when un-anchored | `selectRing`, `dropGhost`, `glowZone` |
 
 Aim for **4–8 named events** for the mission; most steps switch one on. Reuse events across steps where
-natural. If you genuinely cannot illustrate a step, that step's card carries a **video embed** instead
-(the scout supplies it post-build) — see the fallback chain in `visual-language-spec.md §6`.
+natural. **Author events only for the steps that actually need 3D.** The scout runs *before* you author,
+and a step a **highly-relevant video** already fills (its `placementMode: "primary"`) is a video step —
+it gets **no** 3D event (its `flags:{}` and the embed sit in the card), so a mission may legitimately
+have fewer events than steps. See the video-first priority chain in `visual-language-spec.md §6`.
 
 ## 2. The contract
 
