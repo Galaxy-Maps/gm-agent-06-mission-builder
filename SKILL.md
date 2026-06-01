@@ -163,8 +163,9 @@ index):
 priority order: a **highly-relevant video embed (≥ 0.85, from the scout)** → else a **contextual 3D
 illustration event** → else minimal, only as a last resort. (A merely-useful 0.6–0.85 clip does *not*
 replace the 3D — it rides alongside it as a `▶ Watch` callout.) A video-primary step sets `flags:{}` and
-puts the embed in its card; the validator passes it because the card contains a `video-embed`. The
-validator only fails a `step*` whose `flags` are empty **and** that has no embed.
+puts the clip in a `.stage-video` on the **open canvas** (a sibling of the card, not inside it); the
+validator passes because the section still contains a `video-embed`. It only fails a `step*` whose
+`flags` are empty **and** whose section has no `video-embed`.
 
 **Always HTML-escape code** inside `<pre><code>` (`&lt; &gt; &amp;`). Unescaped `<` breaks the render
 and is flagged by the validator.
@@ -177,16 +178,28 @@ beat — roughly 60–180 words of card text plus its illustration; the journey,
 The scout returns, per kept video, `segments[]`, a `relevance.suggestedPlacement` (a **screen id**), a
 `relevance.score`, and a `relevance.placementMode`. The mode decides which of two placements you use:
 
-1. **`primary` (score ≥ 0.85) — the clip fills the step's canvas, in place of a 3D illustration.** Set
-   that screen's `flags:{}` and put the embed in its card. This is the **preferred** option for a strong
-   video — a real demo of the exact thing beats a hand-built 3D metaphor:
+1. **`primary` (score ≥ 0.85) — the clip OWNS the open canvas, in place of a 3D illustration.** The card
+   holds only text; the clip lives in a `.stage-video` on the **open half** (opposite the card —
+   `stage-video right` beside a left card, `stage-video left` beside a right card), centred + large. Set
+   that screen's `flags:{}`. Author it as a **click-to-play poster**; the shell script auto-upgrades it to
+   the real inline embed when the page has a usable origin (galaxymaps), and keeps the poster otherwise
+   (file:// / opaque srcdoc, where a YouTube iframe throws "Error 153"). This is the **preferred** option
+   for a strong video — a real demo of the exact thing beats a hand-built 3D metaphor. Put it after the
+   card's closing `</div>`, before `</section>`:
    ```html
-   <div class="video-embed">
-     <iframe src="https://www.youtube-nocookie.com/embed/QWg8LbV6dpM?start=38&rel=0"
-             title="3D viewport & camera" loading="lazy" allowfullscreen
-             referrerpolicy="strict-origin-when-cross-origin"></iframe>
+   <div class="stage-video right" data-embed="https://www.youtube-nocookie.com/embed/QWg8LbV6dpM?start=38&rel=0">
+     <div class="video-embed">
+       <a class="poster" href="https://youtu.be/QWg8LbV6dpM?t=38" target="_blank" rel="noopener"
+          aria-label="Watch on YouTube: the 3D viewport &amp; camera">
+         <img src="https://i.ytimg.com/vi/QWg8LbV6dpM/hqdefault.jpg" alt="">
+         <span class="playbtn"></span>
+         <span class="vlabel">▶ The 3D viewport &amp; camera — Roblox · 0:38</span>
+       </a>
+     </div>
    </div>
    ```
+   (The `.stage-video` CSS and the embed-or-poster script both ship in the template's fixed shell — copy
+   them verbatim; you only fill `data-embed`, the `href`/`?t=`, the thumbnail `VIDEOID`, and the label.)
 2. **`callout` (score 0.6–0.85) — a supporting timestamped link *alongside* the step's 3D illustration**
    (keep the 3D event on; add your own one-line lead-in):
    ```html

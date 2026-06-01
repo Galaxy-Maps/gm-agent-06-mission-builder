@@ -88,9 +88,25 @@
   .code-example pre{ background:#10243a; color:#e3eefc; border-radius:12px; padding:1rem 1.1rem; overflow-x:auto; }
   .code-example code{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95rem; line-height:1.5; }
 
-  /* video embed that fills a step's open-canvas space when no 3D illustration fits */
+  /* video — the 16:9 box. A "primary" scouted clip fills the open canvas via .stage-video (below);
+     a "callout" (0.6–0.85) clip is just a ▶ Watch <a> inside a .callout in the card. */
   .video-embed { margin-top:.9rem; position:relative; padding-top:56.25%; border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(10,60,110,.25); }
   .video-embed iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+
+  /* VIDEO-PRIMARY step: the clip sits on the OPEN canvas half (not in the card), centred + large.
+     The shell script (bottom) tries the real YouTube embed and falls back to the click-to-play poster
+     when the document has no usable origin (file:// or opaque srcdoc → YouTube "Error 153"). */
+  .stage-video{ position:absolute; top:50%; transform:translateY(-50%); display:flex; justify-content:center; z-index:4; pointer-events:auto; }
+  .stage-video.left{ left:0; right:calc(6vw + 560px); }   /* open half opposite a RIGHT-side card */
+  .stage-video.right{ left:calc(6vw + 560px); right:0; }  /* open half opposite a LEFT-side card  */
+  .stage-video .video-embed{ width:min(88%,780px); margin:0; border:3px solid rgba(255,255,255,.9); }
+  .stage-video .poster{ position:absolute; inset:0; display:block; text-decoration:none; background:#000; }
+  .stage-video .poster img{ width:100%; height:100%; object-fit:cover; opacity:.92; }
+  .stage-video .playbtn{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:84px; height:58px; background:#f00; border-radius:16px; box-shadow:0 6px 18px rgba(0,0,0,.55); }
+  .stage-video .playbtn::after{ content:''; position:absolute; top:50%; left:54%; transform:translate(-50%,-50%); border-left:24px solid #fff; border-top:14px solid transparent; border-bottom:14px solid transparent; }
+  .stage-video .vlabel{ position:absolute; left:0; right:0; bottom:0; z-index:2; padding:.55rem .85rem; background:linear-gradient(transparent,rgba(0,0,0,.85)); color:#fff; font-family:'Fredoka',sans-serif; font-size:.95rem; line-height:1.2; }
+  @media (max-width:1080px){ .stage-video.left,.stage-video.right{ left:0; right:0; top:4vh; transform:none; } .stage-video .video-embed{ width:min(86vw,560px); } }
+  @media (max-width:760px){ .stage-video.left,.stage-video.right{ top:2.5vh; } .stage-video .video-embed{ width:min(90vw,460px); } }
 
   .check.panel { background:rgba(16,36,58,0.93); border-color:#27496b; box-shadow:0 22px 50px rgba(4,20,40,.45); }
   .check h2{ color:#9fd0ff; }
@@ -197,18 +213,26 @@
     </div>
   </section>
 
-  <!-- 3 · STEP 2 (left) — example of a step using a VIDEO EMBED when no 3D illustration fits.
-       (Scout fills this from youtube_resources.json; set flags:{} for this screen.) -->
+  <!-- 3 · STEP 2 (left) — VIDEO-PRIMARY step: a highly-relevant scouted clip (placementMode "primary",
+       ≥0.85) OWNS the open canvas in place of a 3D illustration. The card holds only text; the clip lives
+       in .stage-video on the OPEN half (here `right`, opposite the left card). Set flags:{} for this screen
+       (the section still contains .video-embed, so the no-dead-canvas check passes). The shell script
+       auto-upgrades the poster to the real embed when the origin allows; otherwise the poster stays.
+       (A merely-useful 0.6–0.85 clip is NOT a stage-video — it's a ▶ Watch <a> in a .callout, beside 3D.) -->
   <section class="screen pos-left" data-i="3">
     <div class="card panel">
       <span class="chip grey">Step 2 of {K} · {label}</span>
       <h2>{Step 2 heading}</h2>
-      <p>{Explanation.}</p>
+      <p>{Explanation — the clip on the stage shows it done for real.}</p>
+    </div>
+    <div class="stage-video right" data-embed="https://www.youtube-nocookie.com/embed/VIDEOID?start=38&rel=0">
       <div class="video-embed">
-        <iframe src="https://www.youtube-nocookie.com/embed/VIDEOID?start=38&rel=0" title="{why watch}"
-                loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <a class="poster" href="https://youtu.be/VIDEOID?t=38" target="_blank" rel="noopener" aria-label="Watch on YouTube: {title}">
+          <img src="https://i.ytimg.com/vi/VIDEOID/hqdefault.jpg" alt="">
+          <span class="playbtn"></span>
+          <span class="vlabel">▶ {title} — {channel} · {m:ss}</span>
+        </a>
       </div>
-      <div class="callout callout-info"><strong>▶ Watch (0:38–1:32):</strong> {one-line lead-in written from the segment}.</div>
     </div>
   </section>
 
@@ -284,8 +308,8 @@ const fill=new THREE.DirectionalLight(0x9fd0ff,0.35); fill.position.set(-12,8,-1
    RULES (see references/scene-authoring.md):
      • Always obj.position.set(x,y,z) — NEVER Object.assign(obj,{position:…}).
      • r128 only: no CapsuleGeometry / OrbitControls / post-processing / ScrollTrigger.
-     • Every content step should drive at least one visible event here
-       (or carry a video embed in its card) — no dead canvas.
+     • Every content step should drive at least one visible event here, OR be a
+       video-primary step (a .stage-video clip owns the open canvas, flags:{}) — no dead canvas.
    The placeholder below renders a single contextual object; REPLACE it.
    ════════════════════════════════════════════════════════════════════ */
 const illo = {};
@@ -325,7 +349,7 @@ const SCREENS = [
   { id:'title',    pill:['Star N','Mission N.M','Intro'],   cam:{x:0,y:18,z:30, lx:0,ly:2,lz:0},  flags:{},            next:'▶ Start Mission' },
   { id:'outline',  pill:['Star N','Mission N.M','Outline'], cam:{x:-4,y:14,z:26, lx:-7,ly:2,lz:0},flags:{focus:true}, next:'Begin Step 1 →' }, // card LEFT → subject RIGHT
   { id:'step1',    pill:['Star N','Mission N.M','Step 1'],  cam:{x:5,y:8,z:18,  lx:8,ly:3,lz:0},  flags:{focus:true}, next:'Next →' },          // card RIGHT → subject LEFT
-  { id:'step2',    pill:['Star N','Mission N.M','Step 2'],  cam:{x:-5,y:8,z:18, lx:-8,ly:3,lz:0}, flags:{},            next:'Next →' },          // card LEFT → subject RIGHT (this one carries a video embed)
+  { id:'step2',    pill:['Star N','Mission N.M','Step 2'],  cam:{x:-5,y:8,z:18, lx:-8,ly:3,lz:0}, flags:{},            next:'Next →' },          // card LEFT → VIDEO-PRIMARY: a .stage-video clip owns the open RIGHT half (flags:{})
   { id:'practice', pill:['Star N','Mission N.M','Playtest'],cam:{x:5,y:7,z:20,  lx:8,ly:2,lz:0},  flags:{focus:true}, next:'Finish →' },        // card RIGHT → subject LEFT
   { id:'check',    pill:['Star N','Mission N.M','Check'],   cam:{x:0,y:11,z:24,  lx:0,ly:2,lz:0}, flags:{},            next:'Finish →' },
   { id:'complete', pill:['Star N','Mission N.M','Complete'],cam:{x:0,y:20,z:36,  lx:0,ly:0,lz:-6},flags:{},            next:null },
@@ -404,6 +428,26 @@ addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').cla
 
 applyScreen(0, false);
 animate();
+
+/* Stage video (video-primary steps): prefer the real YouTube embed; fall back to the click-to-play
+   poster when the document origin is null/opaque (file:// or sandboxed srcdoc → YouTube "Error 153").
+   On galaxymaps (real https origin) the inline player renders; elsewhere the poster does. */
+(function(){
+  function canEmbed(){ try{ return /^https?:$/.test(location.protocol) && location.origin && location.origin!=='null'; }catch(e){ return false; } }
+  if(!canEmbed()) return;            // no real origin → keep the poster
+  document.querySelectorAll('.stage-video[data-embed]').forEach(function(sv){
+    var box=sv.querySelector('.video-embed'), poster=sv.querySelector('.poster');
+    if(!box) return;
+    var ifr=document.createElement('iframe');
+    ifr.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    ifr.allowFullscreen=true; ifr.referrerPolicy='strict-origin-when-cross-origin'; ifr.title='Video'; ifr.style.display='none';
+    var ok=false;
+    ifr.addEventListener('load', function(){ ok=true; if(poster) poster.style.display='none'; ifr.style.display='block'; });
+    ifr.src=sv.getAttribute('data-embed');
+    box.appendChild(ifr);
+    setTimeout(function(){ if(!ok){ ifr.remove(); if(poster) poster.style.display='block'; } }, 6000);
+  });
+})();
 </script>
 </body>
 </html>

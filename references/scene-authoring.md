@@ -22,8 +22,9 @@ literally show happening in 3D.
 Aim for **4–8 named events** for the mission; most steps switch one on. Reuse events across steps where
 natural. **Author events only for the steps that actually need 3D.** The scout runs *before* you author,
 and a step a **highly-relevant video** already fills (its `placementMode: "primary"`) is a video step —
-it gets **no** 3D event (its `flags:{}` and the embed sit in the card), so a mission may legitimately
-have fewer events than steps. See the video-first priority chain in `visual-language-spec.md §6`.
+it gets **no** 3D event (its `flags:{}` and the clip sits in a `.stage-video` on the open canvas, not in
+the card), so a mission may legitimately have fewer events than steps. See the video-first priority chain
+in `visual-language-spec.md §6`.
 
 ## 2. The contract
 

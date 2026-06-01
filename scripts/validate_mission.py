@@ -31,6 +31,8 @@ LOCKED_CLASSES = {
     "try-it", "key", "code-example", "video-embed", "check", "q", "reveal",
     "btn", "btn-primary", "btn-go", "btn-row", "center", "seg", "cur", "dotsep", "dot",
     "active", "hidden", "lbl", "hook-text",
+    # video-primary "stage video" component (clip on the open canvas; embed-or-poster)
+    "stage-video", "left", "right", "poster", "playbtn", "vlabel",
 }
 FORBIDDEN = ["CapsuleGeometry", "OrbitControls", "EffectComposer", "ScrollTrigger",
              "UnrealBloomPass", "RenderPass", "ShaderPass"]

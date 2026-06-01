@@ -78,7 +78,8 @@ GSAP, scroll-lock, fullscreen, pill, rail, render loop).
 ## 5. Card components (CSS contract — locked)
 
 `.panel` · `.chip` (+ `green|grey|blue`) · `ul.steps` · `ul.outline` · `.callout` `.callout-tip|warning|info`
-· `.try-it` · `.key` · `.code-example` (HTML-escape code!) · `.video-embed` · `.check` + `<details class="reveal">`
+· `.try-it` · `.key` · `.code-example` (HTML-escape code!) · `.video-embed` · `.stage-video` (a
+video-primary clip on the open canvas) · `.check` + `<details class="reveal">`
 · buttons `.btn.btn-primary` / `.btn.btn-go`. Use only these. The validator warns on unknown classes.
 
 ---
@@ -91,16 +92,19 @@ every frame; show/hide/animate objects from the boolean flags in `state`.
 
 **Rule — no dead canvas (video-first when it's strong):** every content step **must** earn its open
 space. In priority order:
-1. A **highly-relevant YouTube embed** (relevance ≥ 0.85 — the scout's `placementMode: "primary"`)
-   filling that step's open-canvas space. A real demo of the exact thing being taught is **prioritised
-   over** a hand-built 3D scene. The step sets `flags:{}`; place it per `youtube_resources.json`.
+1. A **highly-relevant YouTube clip** (relevance ≥ 0.85 — the scout's `placementMode: "primary"`) on the
+   open canvas. A real demo of the exact thing being taught is **prioritised over** a hand-built 3D
+   scene. The step sets `flags:{}`; the clip lives in a `.stage-video` (a sibling of the card, opposite
+   it), centred + large. Author it as a click-to-play poster — the shell's fixed script upgrades it to
+   the real inline embed when the page has a usable origin (galaxymaps), and keeps the poster otherwise
+   (file:// / opaque srcdoc, where a YouTube iframe throws "Error 153"). Source it from `youtube_resources.json`.
 2. Else a contextual **3D illustration event** (the default canvas). A merely-useful 0.6–0.85 clip rides
    *alongside* the 3D as a `▶ Watch` callout — it does not replace it.
 3. Else leave it minimal — acceptable, but only after (1) and (2) genuinely don't fit. **Always try.**
 
 Because video can win step 1, the scout runs **before** you author the scene (not after), so build 3D
 events only for the steps a strong video doesn't already claim. The validator fails any `step*` screen
-whose `flags` are empty **and** whose card has no video embed.
+whose `flags` are empty **and** whose section has no `video-embed`.
 
 ---
 
